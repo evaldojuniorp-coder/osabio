@@ -226,8 +226,10 @@ async def login(body: LoginIn):
 @api.post("/auth/session")
 async def google_session(body: SessionIn):
     async with httpx.AsyncClient(timeout=15) as http:
-        r = await http.get("https://api.emergent.sh/auth/v1/env/oauth/session-data",
-                           headers={"X-Session-ID": body.session_id})
+        r = await http.get(
+            "https://googleapis.com",
+            headers={"Authorization": f"Bearer {body.session_id}"},
+        )
     if r.status_code != 200:
         raise HTTPException(401, "Sessão Google inválida")
     data = r.json()
