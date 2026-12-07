@@ -20,7 +20,8 @@ from pydantic import BaseModel, EmailStr, Field
 from pymongo import ASCENDING, IndexModel
 from starlette.middleware.cors import CORSMiddleware
 
-from emergentintegrations.llm.chat import LlmChat, UserMessage
+from google import genai
+from google.genai import types
 from seed_quotes import QUOTES
 
 ROOT_DIR = Path(__file__).parent
@@ -28,8 +29,16 @@ load_dotenv(ROOT_DIR / '.env')
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
-LLM_KEY = os.environ['EMERGENT_LLM_KEY']
-LLM_MODEL = ("anthropic", "claude-sonnet-5-5")
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+_gemini: Optional[genai.Client] = None
+
+
+def gemini() -> genai.Client:
+    # Created on first AI request so the rest of the API keeps working while the key is being configured.
+    global _gemini
+    if _gemini is None:
+        _gemini = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    return _gemini
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -380,8 +389,19 @@ async def remove_from_folder(folder_id: str, quote_id: str, request: Request):
 
 
 # ---------- AI ----------
-def llm(system: str) -> LlmChat:
-    return LlmChat(api_key=LLM_KEY, session_id=f"ai_{uuid.uuid4().hex}", system_message=system).with_model(*LLM_MODEL)
+async def generate(system: str, prompt: str, json_mode: bool = False) -> str:
+    response = await gemini().aio.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=system,
+            temperature=0.7,
+            response_mime_type="application/json" if json_mode else None,
+        ),
+    )
+    if not response.text:
+        raise ValueError("empty response")
+    return response.text
 
 
 DISCOVER_SYSTEM = (
@@ -406,7 +426,7 @@ def parse_json(text: str) -> dict:
 async def ai_discover(body: DiscoverIn, request: Request):
     await current_user(request)
     try:
-        raw = await llm(DISCOVER_SYSTEM).send_message(UserMessage(text=body.prompt))
+        raw = await generate(DISCOVER_SYSTEM, body.prompt, json_mode=True)
         data = parse_json(raw)
     except Exception as exc:
         logger.error("ai_discover: %s", exc)
@@ -448,7 +468,7 @@ async def ai_explain(quote_id: str, request: Request):
         return {"explanation": doc["explanation"]}
     src = f" ({doc['source']})" if doc.get("source") else ""
     try:
-        text = await llm(EXPLAIN_SYSTEM).send_message(UserMessage(text=f'Explique: "{doc["text"]}" — {doc["author"]}{src}'))
+        text = await generate(EXPLAIN_SYSTEM, f'Explique: "{doc["text"]}" — {doc["author"]}{src}')
     except Exception as exc:
         logger.error("ai_explain: %s", exc)
         raise HTTPException(502, "A IA não conseguiu responder agora. Tente novamente.")
