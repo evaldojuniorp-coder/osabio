@@ -1,6 +1,8 @@
+import { makeRedirectUri } from "expo-auth-session";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 
 import { api, setOnUnauthorized, setToken, User } from "@/src/api";
 import { cancelDaily, scheduleDaily } from "@/src/notifications";
@@ -28,9 +30,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const usedTokens = useRef(new Set<string>());
 
+  const redirectUri = makeRedirectUri({
+    scheme: "sabio",
+    preferLocalhost: false,
+  });
+
   const [, response, promptAsync] = Google.useAuthRequest({
-    webClientId: "321749841022-r6tv61hekdm2icrdd37f6uil1is45giu.apps.googleusercontent.com",
-    androidClientId: "321749841022-sm4qsnlsc8o251j7bcfqfkht06m7fb7p.apps.googleusercontent.com",
+    webClientId: "https://googleusercontent.com",
+    androidClientId: "https://googleusercontent.com",
+    redirectUri,
   });
 
   const clear = useCallback(async () => {
@@ -60,10 +68,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (response?.type === "success") {
-      const token = response.authentication?.accessToken;
+      const token = response.authentication?.accessToken || response.params?.access_token;
       if (token) {
-        exchange(token).catch(() => {});
+        exchange(token).catch((err) => {
+          console.error("Erro ao validar sessão Google:", err);
+          if (Platform.OS === "web") alert("Erro no servidor ao validar Google: " + err.message);
+        });
       }
+    } else if (response?.type === "error") {
+      console.error("Erro OAuth Google:", response.error);
+      if (Platform.OS === "web") alert("Erro Google OAuth: " + (response.error?.message || "Falha na autenticação"));
     }
   }, [response, exchange]);
 
