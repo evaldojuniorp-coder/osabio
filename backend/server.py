@@ -405,7 +405,7 @@ async def generate(system: str, prompt: str, json_mode: bool = False) -> str:
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=system,
-            temperature=0.7,
+            temperature=0.4,
             response_mime_type="application/json" if json_mode else None,
         ),
     )
