@@ -1,7 +1,6 @@
-import * as Linking from "expo-linking";
+import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
 
 import { api, setOnUnauthorized, setToken, User } from "@/src/api";
 import { cancelDaily, scheduleDaily } from "@/src/notifications";
@@ -24,12 +23,15 @@ type Ctx = {
 
 const AuthContext = createContext<Ctx | null>(null);
 
-const extractSessionId = (url?: string | null) => url?.match(/[?#&]session_id=([^&#]+)/)?.[1] ?? null;
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const usedIds = useRef(new Set<string>());
+  const usedTokens = useRef(new Set<string>());
+
+  const [, response, promptAsync] = Google.useAuthRequest({
+    webClientId: "https://googleusercontent.com",
+    androidClientId: "https://googleusercontent.com",
+  });
 
   const clear = useCallback(async () => {
     await storage.secureRemove(TOKEN_KEY);
@@ -44,20 +46,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const exchange = useCallback(
-    async (sessionId: string) => {
-      if (usedIds.current.has(sessionId)) return;
-      usedIds.current.add(sessionId);
-      const res = await api<AuthRes>("/auth/session", { method: "POST", body: { session_id: sessionId } });
+    async (accessToken: string) => {
+      if (usedTokens.current.has(accessToken)) return;
+      usedTokens.current.add(accessToken);
+      const res = await api<AuthRes>("/auth/session", {
+        method: "POST",
+        body: { session_id: accessToken },
+      });
       await accept(res);
-      if (Platform.OS === "web") {
-        const url = new URL(window.location.href);
-        url.searchParams.delete("session_id");
-        url.hash = url.hash.replace(/session_id=[^&]+&?/, "").replace(/^#$/, "");
-        window.history.replaceState(window.history.state, "", url.toString());
-      }
     },
     [accept],
   );
+
+  useEffect(() => {
+    if (response?.type === "success") {
+      const token = response.authentication?.accessToken;
+      if (token) {
+        exchange(token).catch(() => {});
+      }
+    }
+  }, [response, exchange]);
 
   useEffect(() => {
     setOnUnauthorized(() => {
@@ -65,12 +73,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     (async () => {
       try {
-        const initialUrl = Platform.OS === "web" ? window.location.href : await Linking.getInitialURL();
-        const sid = extractSessionId(initialUrl);
-        if (sid) {
-          await exchange(sid);
-          return;
-        }
         const t = await storage.secureGet<string | null>(TOKEN_KEY, null);
         if (t) {
           setToken(t);
@@ -82,9 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     })();
-  }, [clear, exchange]);
+  }, [clear]);
 
-  // keep the next 7 daily notifications fresh on every launch
   useEffect(() => {
     if (user?.notify_enabled) scheduleDaily(user).catch(() => {});
   }, [user]);
@@ -96,27 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     accept(await api<AuthRes>("/auth/register", { method: "POST", body: { name, email, password } }));
 
   const loginWithGoogle = async () => {
-    if (Platform.OS === "web") {
-      const redirect = window.location.origin + "/";
-      window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
-      return;
-    }
-    const redirect = Linking.createURL("");
-    let captured: string | null = null;
-    const sub = Linking.addEventListener("url", ({ url }) => {
-      if (extractSessionId(url)) captured = url;
-    });
-    try {
-      const result = await WebBrowser.openAuthSessionAsync(
-        `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`,
-        redirect,
-      );
-      const url = (result.type === "success" ? result.url : null) ?? captured ?? (await Linking.getInitialURL());
-      const sid = extractSessionId(url);
-      if (sid) await exchange(sid);
-    } finally {
-      sub.remove();
-    }
+    await promptAsync();
   };
 
   const logout = async () => {
