@@ -36,8 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const [, response, promptAsync] = Google.useAuthRequest({
-    webClientId: "https://googleusercontent.com",
-    androidClientId: "https://googleusercontent.com",
+    webClientId: "321749841022-r6tv61hekdm2icrdd37f6uil1is45giu.apps.googleusercontent.com",
+    androidClientId: "321749841022-sm4qsnlsc8o251j7bcfqfkht06m7fb7p.apps.googleusercontent.com",
     redirectUri,
   });
 
