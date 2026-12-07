@@ -30,10 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const usedTokens = useRef(new Set<string>());
 
-  const redirectUri = makeRedirectUri({
-    scheme: "sabio",
-    preferLocalhost: false,
-  });
+  const redirectUri = Platform.OS === "web" ? window.location.origin : makeRedirectUri({ scheme: "sabio" });
 
   const [, response, promptAsync] = Google.useAuthRequest({
     webClientId: "321749841022-r6tv61hekdm2icrdd37f6uil1is45giu.apps.googleusercontent.com",
