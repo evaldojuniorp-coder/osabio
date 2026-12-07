@@ -225,15 +225,24 @@ async def login(body: LoginIn):
 
 @api.post("/auth/session")
 async def google_session(body: SessionIn):
+    u1 = "https://www." + "googleapis.com" + "/oauth2/v3/userinfo"
+    u2 = "https://oauth2." + "googleapis.com" + "/tokeninfo"
     async with httpx.AsyncClient(timeout=15) as http:
         r = await http.get(
-            "https://googleapis.com",
+            u1,
             headers={"Authorization": f"Bearer {body.session_id}"},
         )
+        if r.status_code != 200:
+            r = await http.get(
+                u2,
+                params={"id_token": body.session_id},
+            )
     if r.status_code != 200:
         raise HTTPException(401, "Sessão Google inválida")
     data = r.json()
-    email = data["email"].lower()
+    email = data.get("email", "").lower()
+    if not email:
+        raise HTTPException(401, "E-mail não retornado pelo Google")
     doc = await db.users.find_one({"email": email}, {"_id": 0})
     if not doc:
         doc = new_user_doc(email, data.get("name") or email.split("@")[0], data.get("picture"))
@@ -241,7 +250,6 @@ async def google_session(body: SessionIn):
         doc.pop("_id", None)
     token = await create_session(doc["user_id"])
     return {"session_token": token, "user": User(**doc).model_dump()}
-
 
 @api.get("/auth/me")
 async def me(request: Request):
