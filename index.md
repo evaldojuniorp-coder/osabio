@@ -2,5 +2,5 @@
 
 Aplicativo oficial de frases inspiradoras, reflexões e explicações com Inteligência Artificial.
 
-- [Política de Privacidade](privacidade.html)
+- [Política de Privacidade](https://github.io)
 - Contato: evaldojuniorp@gmail.com
