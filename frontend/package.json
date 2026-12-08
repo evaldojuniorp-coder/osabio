@@ -20,6 +20,7 @@
     "expo": "58.0.17",
     "expo-auth-session": "*",
     "expo-blur": "58.0.5",
+     "expo-build-properties": "*",
     "expo-constants": "58.0.13",
     "expo-crypto": "*",
     "expo-font": "58.0.9",
