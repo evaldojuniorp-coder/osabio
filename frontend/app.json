@@ -5,7 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "sabio",
+        "scheme": [
+      "sabio",
+      "com.googleusercontent.apps.321749841022-sm4qsnlsc8o251j7bcfqfkht06m7fb7p"
+    ],
+
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
