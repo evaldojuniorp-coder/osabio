@@ -68,15 +68,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    if (response?.type === "success") {
-      const token = response.authentication?.accessToken || response.params?.access_token;
+       if (response?.type === "success") {
+      const token =
+        response.authentication?.accessToken ||
+        response.authentication?.idToken ||
+        response.params?.access_token ||
+        response.params?.id_token;
       if (token) {
         exchange(token).catch((err) => {
           console.error("Erro ao validar sessão Google:", err);
-          if (Platform.OS === "web") alert("Erro no servidor ao validar Google: " + err.message);
         });
       }
-    } else if (response?.type === "error") {
+    }
+ else if (response?.type === "error") {
       console.error("Erro OAuth Google:", response.error);
       if (Platform.OS === "web") alert("Erro Google OAuth: " + (response.error?.message || "Falha na autenticação"));
     }
