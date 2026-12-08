@@ -1,4 +1,6 @@
-const BASE = `${process.env.EXPO_PUBLIC_BACKEND_URL}/api`;
+const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || "https://osabio.onrender.com";
+const BASE = `${BACKEND_URL}/api`;
+
 
 let token: string | null = null;
 let onUnauthorized: () => void = () => {};
