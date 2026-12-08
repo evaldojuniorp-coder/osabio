@@ -9,7 +9,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://onrender.com"
+        "EXPO_PUBLIC_BACKEND_URL": "https://osabio.onrender.com"
       }
     },
     "production": {
@@ -18,7 +18,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://onrender.com"
+        "EXPO_PUBLIC_BACKEND_URL": "https://osabio.onrender.com"
       }
     }
   }
