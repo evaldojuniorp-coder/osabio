@@ -29,7 +29,7 @@ load_dotenv(ROOT_DIR / '.env')
 
 client = AsyncIOMotorClient(os.environ['MONGO_URL'])
 db = client[os.environ['DB_NAME']]
-GEMINI_MODEL = "gemini-3.5-flash-lite"
+GEMINI_MODEL = "gemini-2.5-flash"
 _gemini: Optional[genai.Client] = None
 
 
@@ -399,7 +399,15 @@ async def remove_from_folder(folder_id: str, quote_id: str, request: Request):
 
 
 # ---------- AI ----------
-async def generate(system: str, prompt: str, json_mode: bool = False) -> str:
+GROQ_MODELS = [
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+]
+
+
+async def _call_gemini(system: str, prompt: str, json_mode: bool = False) -> str:
+    if not os.environ.get("GEMINI_API_KEY"):
+        raise ValueError("GEMINI_API_KEY não configurada")
     response = await gemini().aio.models.generate_content(
         model=GEMINI_MODEL,
         contents=prompt,
@@ -410,8 +418,60 @@ async def generate(system: str, prompt: str, json_mode: bool = False) -> str:
         ),
     )
     if not response.text:
-        raise ValueError("empty response")
+        raise ValueError("empty gemini response")
     return response.text
+
+
+async def _call_groq(model_name: str, system: str, prompt: str, json_mode: bool = False) -> str:
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
+        raise ValueError("GROQ_API_KEY não configurada")
+    payload: dict = {
+        "model": model_name,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.4,
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    groq_endpoint = "https://" + "api." + "groq.com" + "/openai/v1/chat/completions"
+    async with httpx.AsyncClient(timeout=20) as http:
+        r = await http.post(
+            groq_endpoint,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+        )
+        r.raise_for_status()
+        data = r.json()
+    text = data["choices"][0]["message"]["content"]
+    if not text:
+        raise ValueError("empty groq response")
+    return text
+
+
+async def generate(system: str, prompt: str, json_mode: bool = False) -> str:
+    errors: list[str] = []
+    # 1ª tentativa: Google Gemini
+    try:
+        return await _call_gemini(system, prompt, json_mode=json_mode)
+    except Exception as exc:
+        logger.warning("Gemini falhou, tentando Groq fallback: %s", exc)
+        errors.append(f"gemini: {exc}")
+
+    # 2ª e 3ª tentativas: Groq 70B e Groq 8B
+    for groq_model in GROQ_MODELS:
+        try:
+            return await _call_groq(groq_model, system, prompt, json_mode=json_mode)
+        except Exception as exc:
+            logger.warning("Groq (%s) falhou: %s", groq_model, exc)
+            errors.append(f"{groq_model}: {exc}")
+
+    raise RuntimeError("Todos os provedores de IA falharam: " + " | ".join(errors))
 
 
 DISCOVER_SYSTEM = (
