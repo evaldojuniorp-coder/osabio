@@ -403,7 +403,7 @@ GROQ_MODELS = [
     "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
 ]
-CLOUDFLARE_MODEL = "@cf/google/gemma-3-12b-it"
+CLOUDFLARE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
 
 
 async def _call_gemini(system: str, prompt: str, json_mode: bool = False) -> str:
