@@ -471,7 +471,10 @@ async def _call_cloudflare(system: str, prompt: str, json_mode: bool = False) ->
             {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ],
+        "max_tokens": 1200,
     }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
     async with httpx.AsyncClient(timeout=25) as http:
         r = await http.post(
             cf_endpoint,
