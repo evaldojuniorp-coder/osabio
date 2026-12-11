@@ -487,10 +487,12 @@ async def _call_cloudflare(system: str, prompt: str, json_mode: bool = False) ->
         r.raise_for_status()
         data = r.json()
     text = data.get("result", {}).get("response", "")
+    if isinstance(text, dict):
+        text = json.dumps(text, ensure_ascii=False)
     if not text:
         raise ValueError("empty cloudflare response")
     return text
-
+    
 async def generate(system: str, prompt: str, json_mode: bool = False) -> str:
     errors: list[str] = []
     # 1ª tentativa: Google Gemini
