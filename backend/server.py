@@ -464,18 +464,14 @@ async def _call_cloudflare(system: str, prompt: str, json_mode: bool = False) ->
         "https://"
         + "api."
         + "cloudflare.com"
-        + f"/client/v4/accounts/{account_id}/ai/v1/chat/completions"
+        + f"/client/v4/accounts/{account_id}/ai/run/{CLOUDFLARE_MODEL}"
     )
     payload: dict = {
-        "model": CLOUDFLARE_MODEL,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ],
-        "temperature": 0.4,
     }
-    if json_mode:
-        payload["response_format"] = {"type": "json_object"}
     async with httpx.AsyncClient(timeout=25) as http:
         r = await http.post(
             cf_endpoint,
@@ -487,11 +483,10 @@ async def _call_cloudflare(system: str, prompt: str, json_mode: bool = False) ->
         )
         r.raise_for_status()
         data = r.json()
-    text = data["choices"][0]["message"]["content"]
+    text = data.get("result", {}).get("response", "")
     if not text:
         raise ValueError("empty cloudflare response")
     return text
-
 
 async def generate(system: str, prompt: str, json_mode: bool = False) -> str:
     errors: list[str] = []
