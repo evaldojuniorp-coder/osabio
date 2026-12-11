@@ -436,7 +436,7 @@ async def _call_groq(model_name: str, system: str, prompt: str, json_mode: bool 
     }
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
-    groq_endpoint = "https://" + "api." + "groq.com" + "/openai/v1/chat/completions"
+    groq_endpoint = "https://" + "api." + "groq.com" + "/v1/chat/completions"
     async with httpx.AsyncClient(timeout=20) as http:
         r = await http.post(
             groq_endpoint,
