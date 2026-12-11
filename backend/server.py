@@ -556,9 +556,14 @@ async def ai_discover(body: DiscoverIn, request: Request):
         if existing:
             q = existing
         else:
+            raw_source = item.get("source")
+            if isinstance(raw_source, str):
+                raw_source = raw_source.strip()
+                if raw_source.lower() in ("null", "none", "n/a", "desconhecido", ""):
+                    raw_source = None
             q = Quote(
                 id=f"ai_{uuid.uuid4().hex[:12]}", text=text, author=(item.get("author") or "Autor desconhecido").strip(),
-                source=item.get("source") or None,
+                source=raw_source or None,
                 type=item.get("type") if item.get("type") in TYPES else "frase",
                 category=item.get("category") if item.get("category") in CATEGORY_IDS else "reflexao", ai=True,
             ).model_dump()
