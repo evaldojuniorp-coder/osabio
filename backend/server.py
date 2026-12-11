@@ -400,9 +400,10 @@ async def remove_from_folder(folder_id: str, quote_id: str, request: Request):
 
 # ---------- AI ----------
 GROQ_MODELS = [
-    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
 ]
+
 
 
 async def _call_gemini(system: str, prompt: str, json_mode: bool = False) -> str:
