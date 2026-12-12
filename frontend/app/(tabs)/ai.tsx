@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, Quote } from "@/src/api";
 import { QuoteCard } from "@/src/components/QuoteCard";
+import { trackAdAction } from "@/src/interstitial-ad";
 import { usesNativeTabs } from "@/src/navigation";
 import { makeStyles, useTheme } from "@/src/theme";
 
@@ -50,6 +51,7 @@ export default function AiDiscover() {
 
   const run = (p: string) => {
     if (p.trim().length < 2 || discover.isPending) return;
+    trackAdAction(2);
     setPrompt(p);
     discover.mutate(p.trim());
   };
