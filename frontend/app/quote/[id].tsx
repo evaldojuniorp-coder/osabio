@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, categoryLabel, Quote, TYPE_LABEL } from "@/src/api";
 import { useQuoteActions } from "@/src/quote-actions";
 import { makeStyles, useTheme } from "@/src/theme";
+import { trackAdAction } from "@/src/interstitial-ad";
 
 function RichText({ text, style, boldStyle }: { text: string; style: object; boldStyle: object }) {
   return (
