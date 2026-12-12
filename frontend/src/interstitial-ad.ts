@@ -6,7 +6,7 @@ const INTERSTITIAL_ID = __DEV__
   : "ca-app-pub-1964430230651082/2779067260";
 
 const POINTS_THRESHOLD = 6; // 3 ações de IA (3x2=6) ou 6 frases abertas (6x1=6)
-const COOLDOWN_MS = 2 * 60 * 1000; // Mínimo de 2 minutos entre anúncios
+const COOLDOWN_MS = 3 * 60 * 1000; // Mínimo de 2 minutos entre anúncios
 
 let points = 0;
 let lastShownAt = 0;
