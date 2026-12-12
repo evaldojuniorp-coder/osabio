@@ -142,7 +142,7 @@ function ShareSheet({ quote, onClose, toast }: { quote: Quote; onClose: () => vo
                 <Text style={[styles.canvasSource, { fontSize: w * 0.034 }]}>{quote.source}</Text>
               ) : null}
             </View>
-            <Text style={[styles.canvasBrand, { fontSize: w * 0.03, bottom: w * 0.06 }]}>SÁBIO · frases que ensinam</Text>
+            <Text style={[styles.canvasBrand, { fontSize: w * 0.035, bottom: w * 0.055, opacity: 0.85 }]}>SÁBIO · Baixe grátis na Google Play</Text>
           </View>
         </View>
         <View style={styles.optRow}>
