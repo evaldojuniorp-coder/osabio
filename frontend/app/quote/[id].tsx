@@ -1,15 +1,15 @@
 import Feather from "@react-native-vector-icons/feather";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api, categoryLabel, Quote, TYPE_LABEL } from "@/src/api";
+import { trackAdAction } from "@/src/interstitial-ad";
 import { useQuoteActions } from "@/src/quote-actions";
 import { makeStyles, useTheme } from "@/src/theme";
-import { trackAdAction } from "@/src/interstitial-ad";
 
 function RichText({ text, style, boldStyle }: { text: string; style: object; boldStyle: object }) {
   return (
@@ -32,6 +32,7 @@ export default function QuoteDetail() {
   const router = useRouter();
   const { id, explain } = useLocalSearchParams<{ id: string; explain?: string }>();
   const { share, save } = useQuoteActions();
+  const countedView = useRef(false);
 
   const quote = useQuery({ queryKey: ["quote", id], queryFn: () => api<Quote>(`/quotes/${id}`) });
   const ai = useMutation({
@@ -40,7 +41,17 @@ export default function QuoteDetail() {
   const explanation = ai.data?.explanation ?? quote.data?.explanation;
 
   useEffect(() => {
-    if (explain && quote.data && !quote.data.explanation && ai.isIdle) ai.mutate();
+    if (quote.data?.id && !countedView.current) {
+      countedView.current = true;
+      trackAdAction(1);
+    }
+  }, [quote.data?.id]);
+
+  useEffect(() => {
+    if (explain && quote.data && !quote.data.explanation && ai.isIdle) {
+      trackAdAction(2);
+      ai.mutate();
+    }
   }, [explain, quote.data, ai]);
 
   const q = quote.data;
@@ -98,7 +109,14 @@ export default function QuoteDetail() {
                     Contexto, significado e como aplicar no seu dia, explicados pela IA.
                   </Text>
                   {ai.isError && <Text style={styles.err}>{(ai.error as Error).message}</Text>}
-                  <Pressable testID="explain-quote-button" onPress={() => ai.mutate()} style={styles.explainBtn}>
+                  <Pressable
+                    testID="explain-quote-button"
+                    onPress={() => {
+                      trackAdAction(2);
+                      ai.mutate();
+                    }}
+                    style={styles.explainBtn}
+                  >
                     <Text style={styles.explainText}>Explicar com IA</Text>
                   </Pressable>
                 </>
